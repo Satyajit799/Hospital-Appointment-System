@@ -14,7 +14,6 @@ const registerUser = async (
             name,
             email,
             password,
-            role,
         } = req.body;
 
         const userExists =
@@ -43,10 +42,7 @@ const registerUser = async (
 
                 email,
 
-                password:
-                    hashedPassword,
-
-                role,
+                password: hashedPassword,
             });
 
         res.status(201).json({
@@ -80,6 +76,10 @@ const loginUser = async (
             email,
             password,
         } = req.body;
+
+        if (typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({ message: "Invalid input" });
+        }
 
         const user =
             await User.findOne({

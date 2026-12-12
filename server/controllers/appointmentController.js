@@ -186,6 +186,10 @@ const cancelAppointment =
                     });
 
             }
+            
+            if (appointment.patient.toString() !== req.user._id.toString()) {
+                return res.status(403).json({ message: "Not allowed" });
+            }
 
             appointment.status =
                 "cancelled";

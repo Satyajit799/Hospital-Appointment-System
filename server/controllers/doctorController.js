@@ -1,6 +1,8 @@
 const User = require("../models/User");
 const Doctor = require("../models/Doctor");
 const bcrypt = require("bcryptjs");
+const ImageKit = require("@imagekit/nodejs");
+const imagekit = require("../config/imagekit");
 
 const createDoctor = async (
     req,
@@ -8,10 +10,9 @@ const createDoctor = async (
 ) => {
     try {
 
-        const doctor =
-            await Doctor.create(
-                req.body
-            );
+        const { user, name, specialization, experience, fees, availableDays, availableTime, image } = req.body;
+
+        const doctor = await Doctor.create({ user, name, specialization, experience, fees, availableDays, availableTime, image });
 
         res.status(201).json(
             doctor
@@ -48,6 +49,27 @@ const getDoctors = async (
 
     }
 
+};
+
+const uploadDoctorImage = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: "No image uploaded" });
+        }
+
+        const ext = req.file.mimetype.split("/")[1];
+        const fileName = `doctor_${Date.now()}.${ext}`;
+
+        const result = await imagekit.files.upload({
+            file: await ImageKit.toFile(req.file.buffer, fileName),
+            fileName,
+            folder: "/doctors",
+        });
+
+        res.json({ url: result.url, fileId: result.fileId });
+    } catch (error) {
+        res.status(500).json({ message: "Image upload failed" });
+    }
 };
 
 const getDoctorById = async (req, res) => {
@@ -309,6 +331,8 @@ const createDoctorWithUser = async (req, res) => {
 module.exports = {
 
     createDoctor,
+
+    uploadDoctorImage,
 
     getDoctors,
 

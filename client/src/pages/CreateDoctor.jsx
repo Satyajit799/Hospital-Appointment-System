@@ -17,6 +17,33 @@ const CreateDoctor = () => {
     "Sunday",
   ];
 
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const data = new FormData();
+    data.append("image", file);
+
+    try {
+      setUploading(true);
+      const token = localStorage.getItem("token");
+
+      const res = await api.post("/doctors/upload-image", data, {
+        headers: { Authorization: `Bearer ${token}` },
+        // don't set Content-Type manually; axios adds the correct boundary
+      });
+
+      setFormData((prev) => ({ ...prev, image: res.data.url }));
+      toast.success("Image uploaded");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -160,13 +187,17 @@ const CreateDoctor = () => {
             />
 
             <input
-              type="text"
-              name="image"
-              placeholder="Image URL"
-              value={formData.image}
-              onChange={handleChange}
-              className="w-full border rounded-xl p-3"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleImageUpload}
+              className="w-full p-3 border rounded-lg"
             />
+
+            {uploading && <p>Uploading...</p>}
+
+            {formData.image && (
+              <img src={formData.image} alt="Preview" className="w-24 h-24 rounded-full object-cover" />
+            )}
 
             {/* Available Days */}
 

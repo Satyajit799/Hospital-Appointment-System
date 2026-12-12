@@ -12,6 +12,7 @@ const adminOnly = require(
     "../middleware/adminMiddleware"
 );
 
+const uploadSingleImage = require("../middleware/uploadMiddleware");
 
 const {
 
@@ -27,6 +28,8 @@ const {
 
     createDoctorWithUser,
 
+    uploadDoctorImage,
+
 } = require(
     "../controllers/doctorController"
 );
@@ -41,6 +44,14 @@ router.post(
 router.get(
     "/",
     getDoctors
+);
+
+router.post(
+    "/upload-image",
+    protect,
+    adminOnly,
+    uploadSingleImage,
+    uploadDoctorImage
 );
 
 router.get(

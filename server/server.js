@@ -1,6 +1,8 @@
-const express = require("express");
-
 const dotenv = require("dotenv");
+
+dotenv.config();
+
+const express = require("express");
 
 const cors = require("cors");
 
@@ -18,7 +20,6 @@ const doctorDashboardRoutes = require("./routes/doctorDashboardRoutes");
 
 const userRoutes = require("./routes/userRoutes");
 
-dotenv.config();
 
 connectDB();
 
