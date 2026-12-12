@@ -6,7 +6,7 @@ A full-stack hospital appointment management application built to connect patien
 
 MediCare is a web-based hospital appointment management system developed using React.js, Node.js, Express.js, and MongoDB.
 
-The application provides separate interfaces for patients, doctors, and administrators. Patients can explore doctors and manage appointments, doctors can view and manage their appointments, and administrators can manage doctors and monitor application statistics.
+The application provides separate interfaces for patients, doctors, and administrators. Patients can explore doctors and manage appointments, doctors can view and manage their appointments, and administrators can create, update, and delete doctors and monitor application statistics.
 
 ## Screenshots
 
@@ -55,6 +55,8 @@ The application provides separate interfaces for patients, doctors, and administ
 - Patient and administrator account access.
 - User profile information and logout option.
 - Role-based application interfaces.
+- Passwords hashed with bcrypt and sessions secured with JWT.
+- Self-registration always creates a patient account; doctor accounts are created only by administrators, and the first administrator is set up manually in the database.
 
 ### Patient Features
 - Patient dashboard with account information.
@@ -64,7 +66,7 @@ The application provides separate interfaces for patients, doctors, and administ
 - Check doctor availability.
 - Select appointment dates and time slots.
 - View and manage personal appointments.
-- Cancel appointments.
+- Cancel appointments (patients can only cancel their own appointments).
 
 ### Doctor Features
 - Dedicated doctor dashboard.
@@ -76,8 +78,21 @@ The application provides separate interfaces for patients, doctors, and administ
 - Dedicated administrator dashboard.
 - View total doctors, patients, and appointments.
 - Monitor pending, confirmed, and cancelled appointments.
-- Create doctor profiles.
+- Create doctor profiles together with their login accounts.
+- Update doctor details (specialization, experience, fees, available days and time, photo) from the doctor details page.
+- Delete doctors; their login account is removed and upcoming appointments are cancelled.
+- Upload doctor photos to ImageKit (JPG, PNG, or WEBP, up to 2 MB).
 - Access administrator profile information.
+
+## Security
+
+- Passwords are hashed with `bcryptjs` before being stored.
+- The `role` field is never accepted from the registration request; new users are always patients.
+- Admin-only routes are protected by JWT authentication and an admin middleware.
+- Appointment cancellation checks that the appointment belongs to the logged-in user.
+- Login and registration validate that inputs are strings to prevent NoSQL injection.
+- Image uploads are admin-only, limited to image types, and limited in size.
+- Secrets (database URI, JWT secret, ImageKit key) are kept in `.env` and are never committed.
 
 ## Tech Stack
 
@@ -93,10 +108,15 @@ The application provides separate interfaces for patients, doctors, and administ
 - Express.js
 - REST APIs
 - JWT Authentication
+- bcryptjs (password hashing)
+- Multer (file upload handling)
 
 ### Database
 - MongoDB
 - Mongoose
+
+### Media Storage
+- ImageKit (doctor photos)
 
 ### Development Tools
 - Git
@@ -126,9 +146,9 @@ hospital-appointment-system/
 │   └── vite.config.js
 │
 ├── server/
-│   ├── config/
+│   ├── config/          (database and ImageKit setup)
 │   ├── controllers/
-│   ├── middleware/
+│   ├── middleware/      (auth, admin, upload)
 │   ├── models/
 │   ├── routes/
 │   ├── package.json
@@ -187,9 +207,12 @@ Example configuration:
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
+IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
 ```
 
-Replace the example values with your actual configuration. Check your backend source code for the exact environment variable names it uses.
+Replace the example values with your actual configuration. `IMAGEKIT_PRIVATE_KEY` is found in your ImageKit dashboard under Developer / API Keys.
+
+Make sure `dotenv` is loaded at the very top of `server.js` (`require("dotenv").config();`) so the ImageKit client can read its key on startup.
 
 Start the backend using the script defined in `server/package.json`. For example:
 
@@ -222,6 +245,32 @@ Make sure that:
 
 **Security:** Never upload `.env` files, database credentials, JWT secrets, or private API keys to GitHub.
 
+### 5. Creating the First Administrator
+
+For security, administrators cannot be created through the registration form.
+
+1. Register a normal account through the app.
+2. In MongoDB (Atlas or Compass), open the `users` collection and change that user's `role` to `admin`.
+3. Log out and log in again.
+
+Doctors are then created by the administrator from the Create Doctor page.
+
+## API Overview
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Public | Register a patient account |
+| POST | `/api/auth/login` | Public | Log in and receive a JWT |
+| GET | `/api/doctors` | Public | List doctors |
+| GET | `/api/doctors/:id` | Public | Get doctor details |
+| POST | `/api/doctors/create-with-user` | Admin | Create a doctor and login account |
+| POST | `/api/doctors/upload-image` | Admin | Upload a doctor photo to ImageKit |
+| PUT | `/api/doctors/:id` | Admin | Update a doctor |
+| DELETE | `/api/doctors/:id` | Admin | Delete a doctor |
+| POST | `/api/appointments` | Patient | Book an appointment |
+| GET | `/api/appointments/my-appointments` | Patient | List own appointments |
+| PUT | `/api/appointments/:id/cancel` | Patient | Cancel own appointment |
+
 ## Learning Outcomes
 
 Working on this project helped me gain practical experience in:
@@ -234,11 +283,15 @@ Working on this project helped me gain practical experience in:
 - Managing application data and appointment workflows.
 - Structuring frontend and backend applications.
 - Debugging and integrating application features.
+- Identifying and fixing security issues such as privilege escalation and missing ownership checks.
+- Integrating a third-party media service (ImageKit) with secure file uploads.
 
 ## Future Improvements
 
 Potential enhancements for future versions:
 
+- Online payments for consultation fees using Razorpay.
+- AI chatbot that asks about symptoms and suggests suitable doctors and available time slots.
 - Email and SMS appointment notifications.
 - Improved doctor availability management.
 - Advanced appointment filtering.
